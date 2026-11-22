@@ -655,6 +655,13 @@ jobs:
           Replace-Exact $msgJs $gateOld $gateNew
           Write-Host "Applied mandatory update-gate patch to gMailInit._delayedStartup() in messenger.js"
 
+      - name: Pin Rust toolchain to 1.98.0 (last known-good; run 35 failed linking with Rust 1.100.0 - undefined symbol WakeByAddressSingle)
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal
+          rustup default 1.98.0
+          rustc --version
+          cargo --version
+
       - name: Bootstrap build environment
         working-directory: ${{ runner.temp }}/source
         run: python mach --no-interactive bootstrap --application-choice="Firefox for Desktop"
