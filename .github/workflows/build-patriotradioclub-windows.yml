@@ -346,6 +346,14 @@ name: Build Top Dogs Mail (Patriot Radio Club branded, Windows)
 #
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Thunderbird ESR RELEASE tag to build, e.g. THUNDERBIRD_153_8_0esr_RELEASE (leave empty = newest 153 ESR release). Started automatically by the release watcher on iffprov01."
+        required: false
+        default: ""
+        type: string
+
+run-name: "${{ github.workflow }} - ${{ inputs.release_tag || 'newest 153 ESR release' }}"
 
 jobs:
   build:
@@ -388,13 +396,39 @@ jobs:
       - name: Install MozillaBuild (required by mach on Windows)
         run: choco install mozillabuild -y
 
-      - name: Clone Firefox source (build platform)
-        working-directory: ${{ runner.temp }}
-        run: git clone --depth 1 --branch esr153 https://github.com/mozilla-firefox/firefox.git source
+      - name: Resolve the exact Mozilla Thunderbird ESR release to build
+        id: rel
+        shell: bash
+        env:
+          REQ_TAG: ${{ inputs.release_tag }}
+        run: |
+          # 2026-11-22: build ONLY official Mozilla releases (RELEASE tags), never the esr153 branch tip
+          # (the tip carries unreleased code - see Top-Dogs-Mail-Project-Reference.md 2026-11-22).
+          set -euo pipefail
+          TRACK=153
+          if [ -n "${REQ_TAG}" ]; then TAG="${REQ_TAG}"; else
+            TAG=$(git ls-remote --tags https://github.com/thunderbird/thunderbird-desktop "refs/tags/THUNDERBIRD_${TRACK}_*esr_RELEASE" | sed 's#.*refs/tags/##' | grep -v '\^{}' | sort -V | tail -1)
+          fi
+          echo "$TAG" | grep -Eq '^THUNDERBIRD_[0-9]+_[0-9]+_[0-9]+esr_RELEASE$' || { echo "::error::not a Thunderbird ESR RELEASE tag: '$TAG'"; exit 1; }
+          git ls-remote --exit-code --tags https://github.com/thunderbird/thunderbird-desktop "refs/tags/$TAG" > /dev/null || { echo "::error::tag $TAG does not exist"; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Building Thunderbird release tag: $TAG"
 
-      - name: Clone Thunderbird source into comm/
-        working-directory: ${{ runner.temp }}/source
-        run: git clone --depth 1 --branch esr153 https://github.com/thunderbird/thunderbird-desktop.git comm
+      - name: Clone Thunderbird source at that exact release tag
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: git clone --depth 1 --branch "${{ steps.rel.outputs.tag }}" https://github.com/thunderbird/thunderbird-desktop.git comm-src
+
+      - name: Clone Firefox source at the engine version that release pins (.gecko_rev.yml), then place Thunderbird in comm/
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          GREF=$(sed -n 's/^GECKO_HEAD_REF: *//p' comm-src/.gecko_rev.yml | tr -d '\r' | head -1)
+          echo "$GREF" | grep -Eq '^FIREFOX_[0-9]+_[0-9]+_[0-9]+esr_(BUILD[0-9]+|RELEASE)$' || { echo "::error::unexpected GECKO_HEAD_REF '$GREF' in .gecko_rev.yml"; exit 1; }
+          echo "Firefox engine tag pinned by this Thunderbird release: $GREF"
+          git clone --depth 1 --branch "$GREF" https://github.com/mozilla-firefox/firefox.git source
+          mv comm-src source/comm
 
       - name: Copy real MAR-signing certificates into place
         run: |
