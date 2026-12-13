@@ -549,7 +549,7 @@ jobs:
           Write-Host "Removed Sign in with Thundermail button from account hub email setup template"
 
           $footer = "comm/mail/components/accountcreation/templates/accountHubFooterTemplate.inc.xhtml"
-          Replace-Exact $footer 'href="https://www.thunderbird.net/donate/?utm_source=thunderbird_account_hub&amp;utm_medium=referral&amp;utm_content=hub_footer"' 'href="https://checkout.square.site/merchant/ML51RES27MWK5/checkout/NI2625HDAZNMQEF3WNOW772K"'
+          Replace-Exact $footer 'href="https://www.thunderbird.net/donate/?utm_source=thunderbird_account_hub&amp;utm_medium=referral&amp;utm_content=hub_footer"' 'href="https://square.link/u/0PI4YVrp"'
           Write-Host "Repointed Donate footer link to Top Dogs Development Square checkout"
 
           Replace-Exact $footer 'href="https://www.thunderbird.net/privacy/"' 'href="https://topdogs.dev/?page_id=46"'
@@ -559,7 +559,7 @@ jobs:
           Write-Host "Repointed Support footer link to Top Dogs Mail support page - ESR153 hardcodes this directly in the template with no JS/pref wiring at all (confirmed via real ESR153 source, 2026-09-01), unlike the app.support.baseURL pref patch below which an earlier pre-ESR153 account-hub-footer.mjs used to read at runtime"
 
           $acctCentral = "comm/mailnews/base/content/msgAccountCentral.xhtml"
-          Replace-Exact $acctCentral 'href="https://www.thunderbird.net/donate/?utm_source=account_hub_tb_release&amp;utm_medium=referral&amp;utm_content=paragraph_text"' 'href="https://checkout.square.site/merchant/ML51RES27MWK5/checkout/NI2625HDAZNMQEF3WNOW772K"'
+          Replace-Exact $acctCentral 'href="https://www.thunderbird.net/donate/?utm_source=account_hub_tb_release&amp;utm_medium=referral&amp;utm_content=paragraph_text"' 'href="https://square.link/u/0PI4YVrp"'
           Write-Host "Repointed Account Central donation banner link to Top Dogs Development Square checkout"
 
           # Root cause found 2026-08-30 via live Browser Console testing on a real install:
